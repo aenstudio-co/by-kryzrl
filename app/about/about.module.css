@@ -1,0 +1,22 @@
+.text {
+  padding: 0 0 calc(300 * var(--u)) calc(197 * var(--u));
+  font-size: calc(24 * var(--u));
+  line-height: calc(30 * var(--u));
+  color: #666;
+  white-space: nowrap;
+}
+
+.text h1 {
+  font-size: inherit;
+  font-weight: 600;
+  color: #444;
+}
+
+.text p,
+.link {
+  margin-top: calc(30 * var(--u));
+}
+
+.link {
+  display: block;
+}

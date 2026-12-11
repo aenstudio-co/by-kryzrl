@@ -1,0 +1,63 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: default;
+}
+
+.toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 100 * var(--u));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  border-radius: calc(22 * var(--u));
+  background: rgba(255, 255, 255, 0.92);
+  border: calc(2 * var(--u)) solid #f1f1f1;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  z-index: 15;
+}
+
+.toolbar button {
+  width: calc(81 * var(--u));
+  height: calc(80 * var(--u));
+  display: grid;
+  place-items: center;
+  color: #c4c4c4;
+  transition:
+    color 0.15s,
+    transform 0.12s;
+}
+
+.toolbar button + button {
+  border-left: calc(2 * var(--u)) solid #efefef;
+}
+
+.toolbar button:hover {
+  color: #8a8a8a;
+}
+
+.toolbar button:active {
+  transform: scale(0.9);
+}
+
+.toolbar button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.toolbar .on {
+  color: #2b2b2b;
+}
+
+.toolbar svg {
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+  display: block;
+}

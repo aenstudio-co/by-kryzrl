@@ -1,0 +1,22 @@
+.link {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+
+.link svg {
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  flex-shrink: 0;
+  transform: translateY(calc(-3 * var(--u)));
+}
+
+.underline {
+  text-decoration: underline;
+  text-decoration-thickness: calc(1.5 * var(--u));
+  text-underline-offset: calc(5 * var(--u));
+}
+
+.link:hover {
+  color: #222;
+}

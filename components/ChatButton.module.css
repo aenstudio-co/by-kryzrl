@@ -1,0 +1,64 @@
+.wrap {
+  position: fixed;
+  right: calc((100vw - var(--frame)) / 2 + 69 * var(--u));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 80 * var(--u));
+  width: calc(102 * var(--u));
+  height: calc(102 * var(--u));
+  z-index: 15;
+}
+
+.chat {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #fff;
+  border: calc(2 * var(--u)) solid #f3f3f3;
+  box-shadow: 0 calc(2 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.06);
+  color: #cfcfcf;
+  display: grid;
+  place-items: center;
+  transition: color 0.15s;
+}
+
+.chat:hover,
+.chat[aria-expanded='true'] {
+  color: #9a9a9a;
+}
+
+.chat svg {
+  width: calc(54 * var(--u));
+  height: calc(54 * var(--u));
+  display: block;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(102 * var(--u) + 16 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(34 * var(--u));
+  padding: calc(34 * var(--u)) calc(40 * var(--u));
+  border-radius: calc(36 * var(--u));
+  background: #fff;
+  border: calc(2 * var(--u)) solid #f3f3f3;
+  box-shadow: 0 calc(4 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.07);
+  color: #666;
+  font-size: calc(24 * var(--u));
+  line-height: calc(30 * var(--u));
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.96);
+  transform-origin: bottom right;
+  transition:
+    opacity 0.18s,
+    transform 0.18s,
+    visibility 0.18s;
+}
+
+.show {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}

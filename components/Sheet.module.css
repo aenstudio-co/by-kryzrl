@@ -1,0 +1,50 @@
+.sheet {
+  position: relative;
+  background: #fff;
+  border: calc(2 * var(--u)) solid #f4f4f4;
+  border-bottom: 0;
+  border-radius: calc(90 * var(--u)) calc(90 * var(--u)) 0 0;
+  box-shadow: 0 calc(-4 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.025);
+  padding: calc(104 * var(--u)) calc(86 * var(--u)) calc(340 * var(--u));
+  min-height: calc(1000 * var(--u));
+  color: #7b7b7b;
+  font-size: calc(23 * var(--u));
+  line-height: calc(38 * var(--u));
+}
+
+.sec + .sec {
+  margin-top: calc(54 * var(--u));
+}
+
+.first {
+  margin-bottom: calc(19 * var(--u));
+}
+
+.sec h3 {
+  font-weight: 600;
+  font-size: calc(23.5 * var(--u));
+  color: #6e6e6e;
+  margin-bottom: calc(4.5 * var(--u));
+}
+
+.nowrap,
+.row {
+  white-space: nowrap;
+}
+
+.wrap {
+  white-space: normal;
+}
+
+.faint {
+  color: #bdbdbd;
+}
+
+.list {
+  display: grid;
+}
+
+.tools {
+  margin-top: calc(23 * var(--u));
+  line-height: calc(30 * var(--u));
+}

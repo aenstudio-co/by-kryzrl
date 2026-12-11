@@ -1,0 +1,41 @@
+.pill {
+  position: fixed;
+  top: calc(192 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(564 * var(--u));
+  height: calc(90 * var(--u));
+  padding: calc(11.5 * var(--u)) calc(12.5 * var(--u));
+  display: grid;
+  grid-template-columns: repeat(3, calc(176 * var(--u)));
+  gap: calc(5.5 * var(--u));
+  border-radius: 999px;
+  background: #f3f3f3;
+  color: #444;
+  font-size: calc(23.5 * var(--u));
+  z-index: 20;
+}
+
+.hl {
+  position: absolute;
+  left: calc(12.5 * var(--u));
+  top: calc(11.5 * var(--u));
+  width: calc(176 * var(--u));
+  height: calc(67 * var(--u));
+  border-radius: 999px;
+  background: #cbccd0;
+  transform: translateX(calc(var(--i, 0) * 181.5 * var(--u)));
+  transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.on {
+  font-weight: 600;
+  color: #333;
+}

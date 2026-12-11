@@ -1,0 +1,19 @@
+.page {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #fff;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.page::-webkit-scrollbar {
+  display: none;
+}
+
+.frame {
+  position: relative;
+  width: var(--frame);
+  margin: 0 auto;
+}
