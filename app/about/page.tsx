@@ -59,7 +59,7 @@ export default function AboutPage() {
           <ExternalLink href={LINKS.behance}>Behance.net</ExternalLink>
         </div>
         <div className={styles.link}>
-          <ExternalLink href={LINKS.instagram}>Instagram</ExternalLink>
+          <ExternalLink href={LINKS.instagram}>Pinterest</ExternalLink>
         </div>
 
         <Para
@@ -75,6 +75,11 @@ export default function AboutPage() {
         <div className={styles.link}>
           <ExternalLink href={LINKS.telegram} gap={12}>
             Telegram
+          </ExternalLink>
+        </div>
+        <div className={styles.link}>
+          <ExternalLink href={LINKS.instagram} gap={12}>
+            Instagram
           </ExternalLink>
         </div>
       </article>

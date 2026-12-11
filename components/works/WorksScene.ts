@@ -25,7 +25,8 @@ const CFG = {
   fade: 0.65, // scatter: how much far cards fade toward white
 }
 
-const TEX_W = 360 // card texture width in px
+const TEX_W = 1024 // texture width for real images, in px (raise for sharper, costs more memory)
+const VIDEO_RE = /\.(mp4|webm|mov)$/i // src files matching this play as looping video cards
 
 type Mode = 'none' | 'grab' | 'orbit' | 'pinch' | 'scroll'
 type View = 'scatter' | 'grid'
@@ -56,7 +57,8 @@ interface Card {
   intro: number
   delay: number
   canvas: HTMLCanvasElement
-  tex: THREE.CanvasTexture
+  tex: THREE.Texture
+  video: HTMLVideoElement | null
   mat: THREE.MeshBasicMaterial
   mesh: THREE.Mesh
 }
@@ -123,7 +125,7 @@ export class WorksScene {
     private readonly works: Work[],
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3))
     this.renderer.setClearColor(0xffffff, 1)
     this.order = works.map((_, i) => i)
 
@@ -193,6 +195,11 @@ export class WorksScene {
     window.removeEventListener('resize', this.resize)
     for (const card of this.cards) {
       this.scene.remove(card.mesh)
+      if (card.video) {
+        card.video.pause()
+        card.video.removeAttribute('src')
+        card.video.load()
+      }
       card.mat.dispose()
       card.tex.dispose()
     }
@@ -206,8 +213,9 @@ export class WorksScene {
     const canvas = document.createElement('canvas')
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
-    tex.generateMipmaps = false
-    tex.minFilter = THREE.LinearFilter
+    tex.generateMipmaps = true // smooth when a card is small / far away
+    tex.minFilter = THREE.LinearMipmapLinearFilter
+    tex.anisotropy = this.renderer.capabilities.getMaxAnisotropy() // sharp when a card is tilted
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })
     const mesh = new THREE.Mesh(this.planeGeo, mat)
 
@@ -238,6 +246,7 @@ export class WorksScene {
       delay: 0.1 + i * 0.05,
       canvas,
       tex,
+      video: null,
       mat,
       mesh,
     }
@@ -246,7 +255,9 @@ export class WorksScene {
 
     this.setAspect(card, work.aspect || pick([0.7, 0.8, 1, 1.25, 1.4]))
 
-    if (work.src) {
+    if (work.src && VIDEO_RE.test(work.src)) {
+      this.loadVideo(card, work.src)
+    } else if (work.src) {
       const img = new Image()
       img.onload = () => {
         if (this.disposed) return
@@ -259,11 +270,49 @@ export class WorksScene {
     return card
   }
 
+  /** mp4 / webm cards: a muted, looping <video> used as the card's texture. Shows the color until it loads. */
+  private loadVideo(card: Card, src: string) {
+    const video = document.createElement('video')
+    video.muted = true
+    video.loop = true
+    video.playsInline = true
+    video.autoplay = true
+    video.preload = 'auto'
+    video.setAttribute('muted', '')
+    video.setAttribute('playsinline', '')
+    card.video = video
+
+    video.addEventListener('loadedmetadata', () => {
+      if (this.disposed || !video.videoWidth) return
+      const vt = new THREE.VideoTexture(video)
+      vt.colorSpace = THREE.SRGBColorSpace
+      vt.minFilter = THREE.LinearFilter
+      vt.generateMipmaps = false
+      card.tex.dispose()
+      card.tex = vt
+      card.mat.map = vt
+      card.mat.needsUpdate = true
+      card.aspect = clamp(video.videoWidth / video.videoHeight, 0.55, 1.8)
+      this.layoutCard(card)
+      this.layoutGrid()
+      video.play().catch(() => {}) // some phones wait for the first touch, see playVideos()
+    })
+    video.addEventListener('error', () => console.warn('Could not load', src))
+    video.src = src
+    video.load()
+  }
+
+  /** start any video that the browser refused to autoplay (called on the first touch / click) */
+  private playVideos() {
+    for (const c of this.cards) if (c.video && c.video.paused) c.video.play().catch(() => {})
+  }
+
   private drawCard(c: Card) {
     const ctx = c.canvas.getContext('2d')
     if (!ctx) return
     const { width: w, height: h } = c.canvas
     if (c.img) {
+      ctx.imageSmoothingQuality = 'high'
       ctx.drawImage(c.img, 0, 0, w, h)
       return
     }
@@ -273,8 +322,9 @@ export class WorksScene {
 
   private setAspect(c: Card, aspect: number) {
     c.aspect = clamp(aspect, 0.55, 1.8)
-    c.canvas.width = TEX_W
-    c.canvas.height = Math.round(TEX_W / c.aspect)
+    const tw = c.img ? TEX_W : 64 // flat-color placeholders don't need a big texture
+    c.canvas.width = tw
+    c.canvas.height = Math.round(tw / c.aspect)
     this.drawCard(c)
     c.tex.dispose()
     c.tex.needsUpdate = true
@@ -494,6 +544,7 @@ export class WorksScene {
   }
 
   private onPointerDown = (e: PointerEvent) => {
+    this.playVideos()
     this.canvas.setPointerCapture(e.pointerId)
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
     this.lastMoveT = performance.now()
