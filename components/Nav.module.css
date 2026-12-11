@@ -1,30 +1,32 @@
+/* --z = size of the pill: 1.25 on phones (easier to read/tap), 1 on desktop (matches the mockup) */
 .pill {
+  --z: 1.25;
   position: fixed;
-  top: calc(192 * var(--u));
+  top: calc(110 * var(--u));
   left: 50%;
   transform: translateX(-50%);
-  width: calc(564 * var(--u));
-  height: calc(90 * var(--u));
-  padding: calc(11.5 * var(--u)) calc(12.5 * var(--u));
+  width: calc(564 * var(--u) * var(--z));
+  height: calc(90 * var(--u) * var(--z));
+  padding: calc(11.5 * var(--u) * var(--z)) calc(12.5 * var(--u) * var(--z));
   display: grid;
-  grid-template-columns: repeat(3, calc(176 * var(--u)));
-  gap: calc(5.5 * var(--u));
+  grid-template-columns: repeat(3, calc(176 * var(--u) * var(--z)));
+  gap: calc(5.5 * var(--u) * var(--z));
   border-radius: 999px;
   background: #f3f3f3;
   color: #444;
-  font-size: calc(23.5 * var(--u));
+  font-size: calc(23.5 * var(--u) * var(--z));
   z-index: 20;
 }
 
 .hl {
   position: absolute;
-  left: calc(12.5 * var(--u));
-  top: calc(11.5 * var(--u));
-  width: calc(176 * var(--u));
-  height: calc(67 * var(--u));
+  left: calc(12.5 * var(--u) * var(--z));
+  top: calc(11.5 * var(--u) * var(--z));
+  width: calc(176 * var(--u) * var(--z));
+  height: calc(67 * var(--u) * var(--z));
   border-radius: 999px;
   background: #cbccd0;
-  transform: translateX(calc(var(--i, 0) * 181.5 * var(--u)));
+  transform: translateX(calc(var(--i, 0) * 181.5 * var(--u) * var(--z)));
   transition: transform 0.35s cubic-bezier(0.3, 0.8, 0.3, 1);
 }
 
@@ -38,4 +40,11 @@
 .on {
   font-weight: 600;
   color: #333;
+}
+
+@media (min-width: 900px) {
+  .pill {
+    --z: 1;
+    top: calc(64 * var(--d));
+  }
 }

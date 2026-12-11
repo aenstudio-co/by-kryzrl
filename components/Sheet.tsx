@@ -1,10 +1,16 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import type { ColumnList } from '@/lib/slides'
 import styles from './Sheet.module.css'
 
 /** The rounded white sheet that holds the text content. */
-export function Sheet({ children }: { children: ReactNode }) {
-  return <section className={styles.sheet}>{children}</section>
+export function Sheet({ children, innerRef }: { children: ReactNode; innerRef?: Ref<HTMLDivElement> }) {
+  return (
+    <section className={styles.sheet}>
+      <div ref={innerRef} className={styles.inner}>
+        {children}
+      </div>
+    </section>
+  )
 }
 
 export function Section({ title, first, children }: { title: string; first?: boolean; children: ReactNode }) {

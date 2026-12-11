@@ -120,8 +120,7 @@ export default function HomeCarousel() {
         ))}
       </div>
 
-      <Sheet>
-        <div ref={sheetRef}>
+      <Sheet innerRef={sheetRef}>
           <Section title={s.title} first>
             <SheetList {...s.list} />
           </Section>
@@ -135,7 +134,6 @@ export default function HomeCarousel() {
           <Section title="Timeline">
             <Text>{s.timeline}</Text>
           </Section>
-        </div>
       </Sheet>
     </>
   )

@@ -16,4 +16,12 @@
   position: relative;
   width: var(--frame);
   margin: 0 auto;
+  padding-top: calc(var(--top) * var(--u));
+}
+
+@media (min-width: 900px) {
+  .frame {
+    width: 100%;
+    padding-top: calc(var(--topd) * var(--d));
+  }
 }

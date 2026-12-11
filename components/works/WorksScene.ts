@@ -307,8 +307,11 @@ export class WorksScene {
     const g = vis.w * 0.01 // gap between cards
     const colW = (vis.w - 2 * m - (cols - 1) * g) / cols
     const heights = new Array<number>(cols).fill(0)
-    const topPad = 310 * uPx * ppw // clear of the nav pill
-    const botPad = 220 * uPx * ppw // clear of the toolbar
+    // clear of the nav pill (it is bigger and higher on desktop)
+    const d = clamp(Math.min(W / 1920, H / 1080), 0.8, 1.3) // desktop unit, same formula as --d in globals.css
+    const topPx = W >= 900 ? 130 * d + 24 : 250 * uPx
+    const topPad = topPx * ppw
+    const botPad = (W >= 900 ? 220 : 250) * uPx * ppw // clear of the toolbar
     const top = vis.h / 2 - topPad
 
     this.order.forEach((idx) => {

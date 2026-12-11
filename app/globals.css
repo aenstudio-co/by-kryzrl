@@ -3,7 +3,17 @@
    The frame is capped at 430 px on big screens. */
 :root {
   --frame: min(100vw, 430px);
-  --u: calc(var(--frame) / 1012);
+  --mu: calc(var(--frame) / 1012); /* mobile unit (always the 430px-capped frame) */
+  --u: var(--mu);
+  /* desktop unit = 1 px of the 1920x1080 mockups, sized to fit width AND height (so no scrolling) */
+  --d: clamp(0.8px, min(100vw / 1920, 100vh / 1080), 1.3px);
+}
+
+/* Desktop (>= 900px): same design scaled by 0.73, which matches the desktop mockups' text and pill sizes */
+@media (min-width: 900px) {
+  :root {
+    --u: calc(var(--d) * 0.73);
+  }
 }
 
 *,

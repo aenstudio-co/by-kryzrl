@@ -11,21 +11,21 @@
 .toolbar {
   position: fixed;
   left: 50%;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 100 * var(--u));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 100 * var(--mu));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  border-radius: calc(22 * var(--u));
+  border-radius: calc(28 * var(--mu));
   background: rgba(255, 255, 255, 0.92);
-  border: calc(2 * var(--u)) solid #f1f1f1;
+  border: calc(2 * var(--mu)) solid #f1f1f1;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   z-index: 15;
 }
 
 .toolbar button {
-  width: calc(81 * var(--u));
-  height: calc(80 * var(--u));
+  width: calc(105 * var(--mu));
+  height: calc(104 * var(--mu));
   display: grid;
   place-items: center;
   color: #c4c4c4;
@@ -35,7 +35,7 @@
 }
 
 .toolbar button + button {
-  border-left: calc(2 * var(--u)) solid #efefef;
+  border-left: calc(2 * var(--mu)) solid #efefef;
 }
 
 .toolbar button:hover {
@@ -57,7 +57,23 @@
 }
 
 .toolbar svg {
-  width: calc(46 * var(--u));
-  height: calc(46 * var(--u));
+  width: calc(60 * var(--mu));
+  height: calc(60 * var(--mu));
   display: block;
+}
+
+@media (min-width: 900px) {
+  .toolbar {
+    border-radius: calc(22 * var(--mu));
+  }
+
+  .toolbar button {
+    width: calc(81 * var(--mu));
+    height: calc(80 * var(--mu));
+  }
+
+  .toolbar svg {
+    width: calc(46 * var(--mu));
+    height: calc(46 * var(--mu));
+  }
 }
