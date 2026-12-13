@@ -87,14 +87,15 @@ export default function HomeCarousel() {
         onPointerUp={onUp}
         onPointerCancel={() => (swipeX.current = null)}
       >
-        <div
-          className={styles.media}
-          style={
-            s.media
-              ? { backgroundImage: `url("${s.media}")` }
-              : { backgroundColor: s.placeholder } /* placeholder until real images are set in lib/slides.ts */
-          }
-        />
+        {s.media && /\.(mp4|webm|mov)$/i.test(s.media) ? (
+          <video key ={s.media} className={styles.media} src={s.media} autoPlay muted loop playsInline />
+        ) : (
+          <div
+            className={styles.media}
+            style={s.media ? {backgroundImage: `url("${s.media}")`} : { backgroundColor: s.placeholder }}
+          />
+         ) }
+
       </div>
 
       <button className={styles.prev} aria-label="Previous slide" onClick={() => goTo(slide - 1, -1)}>

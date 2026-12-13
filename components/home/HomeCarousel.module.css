@@ -133,3 +133,11 @@
     height: calc(7 * var(--d));
   }
 }
+.media {
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  object-fit: cover;
+  display: block;
+}

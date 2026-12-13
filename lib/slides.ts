@@ -23,7 +23,7 @@ export const SLIDES: Slide[] = [
   {
     title: 'Design',
     list: {
-      widths: [337, 221],
+      widths: [450, 221],
       cols: [
         ['Social Media Carousels', 'Publicity Materials', 'Infographics'],
         ['Presentations', 'Posters', 'UI Assets'],
@@ -33,7 +33,7 @@ export const SLIDES: Slide[] = [
     pricing: 'Starts at PHP 80 / USD 3',
     toolkit: 'Figma, Illustrator, After Effects, Canva',
     timeline: '1-2 days upon invoice',
-    media: null,
+    media: '/home/design.mp4',
     placeholder: 'hsl(210, 22%, 84%)',
   },
   {
