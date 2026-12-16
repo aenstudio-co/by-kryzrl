@@ -25,8 +25,12 @@ const CFG = {
   fade: 0.65, // scatter: how much far cards fade toward white
 }
 
-const TEX_W = 1024 // texture width for real images, in px (raise for sharper, costs more memory)
+const TEX_W = 720 // max texture width for real images, in px (raise for sharper, costs more memory)
+const MAX_LOADS = 4 // files downloading at the same time
 const VIDEO_RE = /\.(mp4|webm|mov)$/i // src files matching this play as looping video cards
+
+/** '/works/12.webp' or '/works/12.mp4' -> '/works/thumbs/12.webp' (small preview, see thumbs convention) */
+const thumbOf = (src: string) => src.replace(/\/([^/]+)\.(png|jpe?g|webp|mp4|webm|mov)$/i, '/thumbs/$1.webp')
 
 type Mode = 'none' | 'grab' | 'orbit' | 'pinch' | 'scroll'
 type View = 'scatter' | 'grid'
@@ -59,6 +63,8 @@ interface Card {
   canvas: HTMLCanvasElement
   tex: THREE.Texture
   video: HTMLVideoElement | null
+  hires: boolean // the full-size image has been applied
+  videoReady: boolean // the video texture has been applied
   mat: THREE.MeshBasicMaterial
   mesh: THREE.Mesh
 }
@@ -125,7 +131,7 @@ export class WorksScene {
     private readonly works: Work[],
   ) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     this.renderer.setClearColor(0xffffff, 1)
     this.order = works.map((_, i) => i)
 
@@ -133,6 +139,7 @@ export class WorksScene {
     this.cards = works.map((w, i) => this.makeCard(w, i))
     this.resize()
     this.layoutScatter(true)
+    this.startLoading()
 
     canvas.addEventListener('pointerdown', this.onPointerDown)
     canvas.addEventListener('pointermove', this.onPointerMove)
@@ -184,6 +191,7 @@ export class WorksScene {
 
   dispose() {
     this.disposed = true
+    this.pending = []
     cancelAnimationFrame(this.raf)
     const c = this.canvas
     c.removeEventListener('pointerdown', this.onPointerDown)
@@ -247,6 +255,8 @@ export class WorksScene {
       canvas,
       tex,
       video: null,
+      hires: false,
+      videoReady: false,
       mat,
       mesh,
     }
@@ -255,35 +265,89 @@ export class WorksScene {
 
     this.setAspect(card, work.aspect || pick([0.7, 0.8, 1, 1.25, 1.4]))
 
-    if (work.src && VIDEO_RE.test(work.src)) {
-      this.loadVideo(card, work.src)
-    } else if (work.src) {
-      const img = new Image()
-      img.onload = () => {
-        if (this.disposed) return
-        card.img = img
-        this.setAspect(card, img.naturalWidth / img.naturalHeight)
-      }
-      img.onerror = () => console.warn('Could not load', work.src)
-      img.src = work.src
-    }
     return card
   }
 
-  /** mp4 / webm cards: a muted, looping <video> used as the card's texture. Shows the color until it loads. */
-  private loadVideo(card: Card, src: string) {
+  /* ─── staged loading: the scene shows instantly, media streams in a few files at a time ─── */
+
+  private pending: ((done: () => void) => void)[] = []
+  private active = 0
+
+  private enqueue(job: (done: () => void) => void) {
+    this.pending.push(job)
+    this.pump()
+  }
+
+  private pump() {
+    while (this.active < MAX_LOADS && this.pending.length && !this.disposed) {
+      const job = this.pending.shift()!
+      this.active++
+      let finished = false
+      job(() => {
+        if (finished) return
+        finished = true
+        this.active--
+        this.pump()
+      })
+    }
+  }
+
+  /** order matters: 1) small thumbnails for every card, 2) full-size images, 3) videos */
+  private startLoading() {
+    const withSrc = this.cards.filter((c) => c.work.src)
+    for (const c of withSrc) {
+      const src = c.work.src as string
+      const thumb = c.work.thumb ?? thumbOf(src)
+      if (thumb !== src) this.enqueue((done) => this.loadImage(c, thumb, done, true))
+    }
+    for (const c of withSrc) {
+      const src = c.work.src as string
+      if (!VIDEO_RE.test(src)) this.enqueue((done) => this.loadImage(c, src, done, false))
+    }
+    for (const c of withSrc) {
+      const src = c.work.src as string
+      if (VIDEO_RE.test(src)) this.enqueue((done) => this.loadVideo(c, src, done))
+    }
+  }
+
+  private loadImage(card: Card, src: string, done: () => void, isThumb: boolean) {
+    const img = new Image()
+    img.decoding = 'async'
+    img.onload = () => {
+      const apply = () => {
+        const skip = this.disposed || card.videoReady || (isThumb && card.hires)
+        if (!skip) {
+          card.img = img
+          if (!isThumb) card.hires = true
+          this.setAspect(card, img.naturalWidth / img.naturalHeight)
+        }
+        done()
+      }
+      ;(img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(apply)
+    }
+    img.onerror = () => {
+      if (!isThumb) console.warn('Could not load', src) // a missing thumbnail is fine, the full image still loads
+      done()
+    }
+    img.src = src
+  }
+
+  /** mp4 / webm cards: a muted, looping <video> used as the card's texture. Shows the thumbnail until it loads. */
+  private loadVideo(card: Card, src: string, done: () => void) {
     const video = document.createElement('video')
     video.muted = true
     video.loop = true
     video.playsInline = true
     video.autoplay = true
-    video.preload = 'auto'
+    video.preload = 'metadata'
     video.setAttribute('muted', '')
     video.setAttribute('playsinline', '')
     card.video = video
+    const timer = window.setTimeout(done, 15000) // never let a slow video block the queue
 
     video.addEventListener('loadedmetadata', () => {
-      if (this.disposed || !video.videoWidth) return
+      window.clearTimeout(timer)
+      if (this.disposed || !video.videoWidth) return done()
       const vt = new THREE.VideoTexture(video)
       vt.colorSpace = THREE.SRGBColorSpace
       vt.minFilter = THREE.LinearFilter
@@ -292,12 +356,18 @@ export class WorksScene {
       card.tex = vt
       card.mat.map = vt
       card.mat.needsUpdate = true
+      card.videoReady = true
       card.aspect = clamp(video.videoWidth / video.videoHeight, 0.55, 1.8)
       this.layoutCard(card)
       this.layoutGrid()
       video.play().catch(() => {}) // some phones wait for the first touch, see playVideos()
+      done()
     })
-    video.addEventListener('error', () => console.warn('Could not load', src))
+    video.addEventListener('error', () => {
+      window.clearTimeout(timer)
+      console.warn('Could not load', src)
+      done()
+    })
     video.src = src
     video.load()
   }
@@ -322,7 +392,7 @@ export class WorksScene {
 
   private setAspect(c: Card, aspect: number) {
     c.aspect = clamp(aspect, 0.55, 1.8)
-    const tw = c.img ? TEX_W : 64 // flat-color placeholders don't need a big texture
+    const tw = c.img ? Math.min(TEX_W, c.img.naturalWidth || TEX_W) : 64 // never bigger than the file; placeholders stay tiny
     c.canvas.width = tw
     c.canvas.height = Math.round(tw / c.aspect)
     this.drawCard(c)

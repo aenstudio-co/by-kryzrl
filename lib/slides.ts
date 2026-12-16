@@ -23,7 +23,7 @@ export const SLIDES: Slide[] = [
   {
     title: 'Design',
     list: {
-      widths: [450, 221],
+      widths: [337, 221],
       cols: [
         ['Social Media Carousels', 'Publicity Materials', 'Infographics'],
         ['Presentations', 'Posters', 'UI Assets'],
@@ -59,7 +59,7 @@ export const SLIDES: Slide[] = [
       ],
     },
     timeline: 'Timeline may vary base on project complexity.',
-    media: null,
+    media: '/home/code.mp4',
     placeholder: 'hsl(28, 28%, 85%)',
   },
   {
@@ -74,7 +74,7 @@ export const SLIDES: Slide[] = [
     pricing: 'Prices may vary base on project complexity.',
     toolkit: 'Figma, Illustrator, After Effects, Blender (3D), Davinci Resolve',
     timeline: 'Timeline may vary base on project complexity.',
-    media: null,
+    media: '/home/connect.mp4',
     placeholder: 'hsl(140, 18%, 83%)',
   },
 ]
