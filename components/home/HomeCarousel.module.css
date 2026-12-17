@@ -1,9 +1,9 @@
 /* Mobile layout, in mockup px (content moved up 82 to match the higher header; controls are bigger) */
 .card {
   position: absolute;
-  left: calc(292 * var(--u));
+  left: calc(276 * var(--u));
   top: calc(389 * var(--u));
-  width: calc(428 * var(--u));
+  width: calc(460 * var(--u));
   height: calc(576 * var(--u));
   border-radius: calc(10 * var(--u));
   background: #fff;
@@ -95,9 +95,9 @@
 /* Desktop layout, in 1920x1080 mockup px (content moved up 58 with the header) */
 @media (min-width: 900px) {
   .card {
-    left: calc(50% - 157 * var(--d));
+    left: calc(50% - 168.5 * var(--d));
     top: calc(224 * var(--d));
-    width: calc(314 * var(--d));
+    width: calc(337 * var(--d));
     height: calc(421 * var(--d));
   }
 
