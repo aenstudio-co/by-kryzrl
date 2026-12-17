@@ -3,12 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { WORKS } from '@/lib/works-data'
-import { WorksScene } from './WorksScene'
+import type { WorksScene } from './WorksScene'
 import styles from './WorksView.module.css'
 
-/** true = start loading the works media in the background a moment after the first page loads,
+/** true = start loading the works media in the background once the home page has finished loading,
  *  so /works opens instantly. false = start only when someone first opens /works. */
-const PRELOAD = false
+const PRELOAD = true
 
 /**
  * Lives in app/layout.tsx, so it is mounted once and never reloads when you move between pages.
@@ -30,23 +30,37 @@ export default function WorksView() {
     if (active) setStarted(true)
   }, [active])
 
-  // ...or in the background shortly after the site loads
+  // ...or in the background after the page has finished loading (so it never slows the home page down)
   useEffect(() => {
     if (!PRELOAD) return
-    const t = window.setTimeout(() => setStarted(true), 2500)
-    return () => window.clearTimeout(t)
+    let t = 0
+    const go = () => {
+      t = window.setTimeout(() => setStarted(true), 1500)
+    }
+    if (document.readyState === 'complete') go()
+    else window.addEventListener('load', go, { once: true })
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('load', go)
+    }
   }, [])
 
   useEffect(() => {
     if (!started) return
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const scene = new WorksScene(canvas, WORKS)
-    scene.setActive(activeRef.current)
-    sceneRef.current = scene
-    setGrid(false)
+    let cancelled = false
+    let scene = null as WorksScene | null
+    // three.js is a big download, so it is only fetched here and not with the rest of the site
+    import('./WorksScene').then(({ WorksScene }) => {
+      const canvas = canvasRef.current
+      if (cancelled || !canvas) return
+      scene = new WorksScene(canvas, WORKS)
+      scene.setActive(activeRef.current)
+      sceneRef.current = scene
+      setGrid(false)
+    })
     return () => {
-      scene.dispose()
+      cancelled = true
+      scene?.dispose()
       sceneRef.current = null
     }
   }, [started])

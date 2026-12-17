@@ -6,9 +6,13 @@ import { Sheet, Section, Text, SheetList } from '../Sheet'
 import styles from './HomeCarousel.module.css'
 
 const SHIFT = 26 // px the card + sheet slide while changing slides
+const VIDEO_RE = /\.(mp4|webm|mov)$/i
 
 export default function HomeCarousel() {
   const [slide, setSlide] = useState(0)
+  // true once the first slide is ready; then the other slides' media loads in the background
+  const [warm, setWarm] = useState(false)
+  const videos = useRef<(HTMLVideoElement | null)[]>([])
   const cardRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
@@ -40,6 +44,21 @@ export default function HomeCarousel() {
         busy.current = false
       })
   }
+
+  // safety net: start the background loading even if the first slide's load event was missed
+  useEffect(() => {
+    const t = window.setTimeout(() => setWarm(true), 2500)
+    return () => window.clearTimeout(t)
+  }, [])
+
+  // only the slide that is showing plays its video
+  useEffect(() => {
+    videos.current.forEach((v, i) => {
+      if (!v) return
+      if (i === slide) v.play().catch(() => {})
+      else v.pause()
+    })
+  }, [slide, warm])
 
   // after React has swapped the content, slide the new slide in
   useEffect(() => {
@@ -87,15 +106,44 @@ export default function HomeCarousel() {
         onPointerUp={onUp}
         onPointerCancel={() => (swipeX.current = null)}
       >
-        {s.media && /\.(mp4|webm|mov)$/i.test(s.media) ? (
-          <video key ={s.media} className={styles.media} src={s.media} autoPlay muted loop playsInline />
-        ) : (
-          <div
-            className={styles.media}
-            style={s.media ? {backgroundImage: `url("${s.media}")`} : { backgroundColor: s.placeholder }}
-          />
-         ) }
-
+        {SLIDES.map((sl, i) => {
+          const on = i === slide
+          const cls = `${styles.media} ${on ? '' : styles.hidden}`
+          if (!sl.media) {
+            return <div key={sl.title} className={cls} style={{ backgroundColor: sl.placeholder }} />
+          }
+          if (!on && !warm) return null // not yet: the first slide gets the whole connection
+          if (VIDEO_RE.test(sl.media)) {
+            return (
+              <video
+                key={sl.title}
+                ref={(el) => {
+                  videos.current[i] = el
+                }}
+                className={cls}
+                src={sl.media}
+                muted
+                loop
+                playsInline
+                preload="auto"
+                autoPlay={on}
+                onLoadedData={() => setWarm(true)}
+              />
+            )
+          }
+          return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={sl.title}
+              className={cls}
+              src={sl.media}
+              alt=""
+              draggable={false}
+              decoding="async"
+              onLoad={() => setWarm(true)}
+            />
+          )
+        })}
       </div>
 
       <button className={styles.prev} aria-label="Previous slide" onClick={() => goTo(slide - 1, -1)}>

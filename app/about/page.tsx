@@ -33,6 +33,22 @@ export default function AboutPage() {
 
         <Para
           m={[
+            "Hello! I'm Kris, a multidisciplinary artist and",
+            'developer dedicated to the architecture of everyday',
+            'life. By dissolving the boundaries between the',
+            'physical and the digital, I craft everything from the',
+            'objects you touch to the interfaces you navigate.',
+          ]}
+          d={[
+            "Hello! I'm Kris, a multidisciplinary artist and developer dedicated to the",
+            'architecture of everyday life. By dissolving the boundaries between the',
+            'physical and the digital, I craft everything from the objects you touch to',
+            'the interfaces you navigate.',
+          ]}
+        />
+
+        <Para
+          m={[
             'I currently provide design services for individuals,',
             'small-scale events, and businesses. As I continue to',
             'grow as a designer and developer, I take on projects',
@@ -59,7 +75,7 @@ export default function AboutPage() {
           <ExternalLink href={LINKS.behance}>Behance.net</ExternalLink>
         </div>
         <div className={styles.link}>
-          <ExternalLink href={LINKS.instagram}>Pinterest</ExternalLink>
+          <ExternalLink href={LINKS.pinterest}>Pinterest</ExternalLink>
         </div>
 
         <Para

@@ -309,7 +309,8 @@ export class WorksScene {
     }
   }
 
-  /** order matters: 1) small thumbnails for every card, 2) full-size images, 3) videos */
+  /** order: 1) small thumbnails for every card, 2) each card's real file (image or video) in card order.
+   *  Videos no longer wait in line behind every image. */
   private startLoading() {
     const withSrc = this.cards.filter((c) => c.work.src)
     for (const c of withSrc) {
@@ -319,11 +320,8 @@ export class WorksScene {
     }
     for (const c of withSrc) {
       const src = c.work.src as string
-      if (!VIDEO_RE.test(src)) this.enqueue((done) => this.loadImage(c, src, done, false))
-    }
-    for (const c of withSrc) {
-      const src = c.work.src as string
       if (VIDEO_RE.test(src)) this.enqueue((done) => this.loadVideo(c, src, done))
+      else this.enqueue((done) => this.loadImage(c, src, done, false))
     }
   }
 
@@ -355,14 +353,14 @@ export class WorksScene {
     video.muted = true
     video.loop = true
     video.playsInline = true
-    video.autoplay = true
-    video.preload = 'metadata'
+    video.preload = 'auto'
     video.setAttribute('muted', '')
     video.setAttribute('playsinline', '')
     card.video = video
     const timer = window.setTimeout(done, 15000) // never let a slow video block the queue
 
-    video.addEventListener('loadedmetadata', () => {
+    // 'loadeddata' = the first frame is ready, so the card never flashes black
+    video.addEventListener('loadeddata', () => {
       window.clearTimeout(timer)
       if (this.disposed || !video.videoWidth) return done()
       const vt = new THREE.VideoTexture(video)
@@ -377,9 +375,9 @@ export class WorksScene {
       card.aspect = clamp(video.videoWidth / video.videoHeight, 0.55, 1.8)
       this.layoutCard(card)
       this.layoutGrid()
-      video.play().catch(() => {}) // some phones wait for the first touch, see playVideos()
+      if (this.running) video.play().catch(() => {}) // some phones wait for the first touch, see playVideos()
       done()
-    })
+    }, { once: true })
     video.addEventListener('error', () => {
       window.clearTimeout(timer)
       console.warn('Could not load', src)
@@ -392,6 +390,26 @@ export class WorksScene {
   /** start any video that the browser refused to autoplay (called on the first touch / click) */
   private playVideos() {
     for (const c of this.cards) if (c.video && c.video.paused) c.video.play().catch(() => {})
+  }
+
+  private frustum = new THREE.Frustum()
+  private projView = new THREE.Matrix4()
+  private sphere = new THREE.Sphere()
+  private frame = 0
+
+  /** only videos that are on screen keep playing, the rest pause (saves a lot of decoding work) */
+  private cullVideos() {
+    this.projView.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.projView)
+    for (const c of this.cards) {
+      const v = c.video
+      if (!v || !c.videoReady) continue
+      this.sphere.center.copy(c.pos)
+      this.sphere.radius = Math.max(c.dw, c.dh)
+      const visible = c.intro > 0.05 && this.frustum.intersectsSphere(this.sphere)
+      if (visible && v.paused) v.play().catch(() => {})
+      else if (!visible && !v.paused) v.pause()
+    }
   }
 
   private drawCard(c: Card) {
@@ -844,6 +862,7 @@ export class WorksScene {
       c.mat.opacity = c.intro * (1 - t * this.fadeNow)
     }
     this.renderer.render(this.scene, this.camera)
+    if (++this.frame % 15 === 0) this.cullVideos()
   }
 
   private loop = (now: number) => {
