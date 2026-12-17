@@ -7,8 +7,8 @@ import type { WorksScene } from './WorksScene'
 import styles from './WorksView.module.css'
 
 /** true = start loading the works media in the background once the home page has finished loading,
- *  so /works opens instantly. false = start only when someone first opens /works. */
-const PRELOAD = true
+ *  so /works opens instantly (but it competes with the home page's own videos). false = start only when someone first opens /works. */
+const PRELOAD = false
 
 /**
  * Lives in app/layout.tsx, so it is mounted once and never reloads when you move between pages.

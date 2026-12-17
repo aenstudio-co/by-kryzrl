@@ -8,11 +8,77 @@ import styles from './HomeCarousel.module.css'
 const SHIFT = 26 // px the card + sheet slide while changing slides
 const VIDEO_RE = /\.(mp4|webm|mov)$/i
 
+// Kept outside the component, so it survives going to another page and coming back:
+// the slide you were on, what is already loaded, and the video / image elements themselves.
+const saved = { slide: 0, warm: false, mounted: [0] as number[] }
+const videoPool = new Map<string, HTMLVideoElement>()
+const imagePool = new Map<string, HTMLImageElement>()
+
+function getVideo(src: string): HTMLVideoElement {
+  let v = videoPool.get(src)
+  if (!v) {
+    v = document.createElement('video')
+    v.muted = true
+    v.loop = true
+    v.playsInline = true
+    v.preload = 'auto'
+    v.setAttribute('muted', '')
+    v.setAttribute('playsinline', '')
+    v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block'
+    v.src = src
+    videoPool.set(src, v)
+  }
+  return v
+}
+
+/** A video that is kept alive in videoPool: leaving the page only detaches it, so coming back shows it at once. */
+function PooledVideo({
+  src,
+  className,
+  playing,
+  onReady,
+}: {
+  src: string
+  className: string
+  playing: boolean
+  onReady: () => void
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const video = useRef<HTMLVideoElement | null>(null)
+
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const v = getVideo(src)
+    video.current = v
+    el.appendChild(v)
+    if (v.readyState >= 2) onReady()
+    else v.addEventListener('loadeddata', onReady, { once: true })
+    return () => {
+      v.removeEventListener('loadeddata', onReady)
+      v.pause()
+      v.remove()
+      video.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src])
+
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    if (playing) v.play().catch(() => {})
+    else v.pause()
+  }, [playing])
+
+  return <div ref={host} className={className} />
+}
+
 export default function HomeCarousel() {
-  const [slide, setSlide] = useState(0)
+  const [slide, setSlide] = useState(saved.slide)
   // true once the first slide is ready; then the other slides' media loads in the background
-  const [warm, setWarm] = useState(false)
-  const videos = useRef<(HTMLVideoElement | null)[]>([])
+  const [warm, setWarm] = useState(saved.warm)
+  // which slides have their media in the page: the first one, then only the neighbours of the current slide
+  const [mounted, setMounted] = useState<number[]>(saved.mounted)
   const cardRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
@@ -51,14 +117,34 @@ export default function HomeCarousel() {
     return () => window.clearTimeout(t)
   }, [])
 
-  // only the slide that is showing plays its video
+  // once the first slide is ready, also load the slide before and after the current one (not all of them at once)
   useEffect(() => {
-    videos.current.forEach((v, i) => {
-      if (!v) return
-      if (i === slide) v.play().catch(() => {})
-      else v.pause()
+    if (!warm) return
+    const n = SLIDES.length
+    setMounted((m) => {
+      const next = Array.from(new Set([...m, slide, (slide + 1) % n, (slide - 1 + n) % n]))
+      return next.length === m.length ? m : next
     })
-  }, [slide, warm])
+  }, [warm, slide])
+
+  // remember where we are for when the page is opened again
+  useEffect(() => {
+    saved.slide = slide
+    saved.warm = warm
+    saved.mounted = mounted
+  }, [slide, warm, mounted])
+
+  // keep every loaded image in memory so it shows instantly next time
+  useEffect(() => {
+    mounted.forEach((i) => {
+      const m = SLIDES[i]?.media
+      if (m && !VIDEO_RE.test(m) && !imagePool.has(m)) {
+        const im = new Image()
+        im.src = m
+        imagePool.set(m, im)
+      }
+    })
+  }, [mounted])
 
   // after React has swapped the content, slide the new slide in
   useEffect(() => {
@@ -112,23 +198,10 @@ export default function HomeCarousel() {
           if (!sl.media) {
             return <div key={sl.title} className={cls} style={{ backgroundColor: sl.placeholder }} />
           }
-          if (!on && !warm) return null // not yet: the first slide gets the whole connection
+          if (!mounted.includes(i)) return null // not yet: the slide that is showing gets the whole connection
           if (VIDEO_RE.test(sl.media)) {
             return (
-              <video
-                key={sl.title}
-                ref={(el) => {
-                  videos.current[i] = el
-                }}
-                className={cls}
-                src={sl.media}
-                muted
-                loop
-                playsInline
-                preload="auto"
-                autoPlay={on}
-                onLoadedData={() => setWarm(true)}
-              />
+              <PooledVideo key={sl.title} src={sl.media} className={cls} playing={on} onReady={() => setWarm(true)} />
             )
           }
           return (
