@@ -25,8 +25,8 @@ const CFG = {
   fade: 0.65, // scatter: how much far cards fade toward white
 }
 
-const TEX_W = 720 // max texture width for real images, in px (raise for sharper, costs more memory)
-const MAX_LOADS = 4 // files downloading at the same time
+const TEX_W = 1024 // max texture width for real images, in px (raise for sharper, costs more memory)
+const MAX_LOADS = 6 // files downloading at the same time
 const VIDEO_RE = /\.(mp4|webm|mov)$/i // src files matching this play as looping video cards
 
 /** '/works/12.webp' or '/works/12.mp4' -> '/works/thumbs/12.webp' (small preview, see thumbs convention) */
@@ -125,6 +125,7 @@ export class WorksScene {
   private raf = 0
   private last = 0
   private disposed = false
+  private running = true // false while another page is showing
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -186,6 +187,22 @@ export class WorksScene {
       this.layoutGrid()
     } else {
       this.layoutScatter(false)
+    }
+  }
+
+  /** The scene stays alive between page visits. Inactive = no drawing, videos paused, everything stays loaded. */
+  setActive(active: boolean) {
+    if (active === this.running) return
+    this.running = active
+    if (active) {
+      this.last = performance.now()
+      this.resize()
+      this.playVideos()
+    } else {
+      this.endGrab(false)
+      this.pointers.clear()
+      this.mode = 'none'
+      for (const c of this.cards) c.video?.pause()
     }
   }
 
@@ -833,8 +850,10 @@ export class WorksScene {
     if (this.disposed) return
     const dt = Math.min((now - this.last) / 1000, 1 / 30)
     this.last = now
-    if (dt > 0) this.step(dt)
-    this.draw()
+    if (this.running) {
+      if (dt > 0) this.step(dt)
+      this.draw()
+    }
     this.raf = requestAnimationFrame(this.loop)
   }
 }

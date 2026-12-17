@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import { Inter } from 'next/font/google'
 import Nav from '@/components/Nav'
+import WorksView from '@/components/works/WorksView'
 import './globals.css'
 
 const inter = Inter({
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   userScalable: false,
 }
-
+{/* <WorksView /> */}
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Nav lives in the layout so it stays mounted and its highlight slides between pages */}
         <Nav />
         {children}
+        <WorksView />
       </body>
     </html>
   )

@@ -1,29 +1,63 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { WORKS } from '@/lib/works-data'
 import { WorksScene } from './WorksScene'
 import styles from './WorksView.module.css'
 
+/** true = start loading the works media in the background a moment after the first page loads,
+ *  so /works opens instantly. false = start only when someone first opens /works. */
+const PRELOAD = false
+
+/**
+ * Lives in app/layout.tsx, so it is mounted once and never reloads when you move between pages.
+ * It is only shown while the URL is /works.
+ */
 export default function WorksView() {
+  const pathname = usePathname()
+  const active = pathname === '/works'
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<WorksScene | null>(null)
+  const activeRef = useRef(active)
+  const [started, setStarted] = useState(false)
   const [grid, setGrid] = useState(false)
 
+  activeRef.current = active
+
+  // start on the first visit to /works...
   useEffect(() => {
+    if (active) setStarted(true)
+  }, [active])
+
+  // ...or in the background shortly after the site loads
+  useEffect(() => {
+    if (!PRELOAD) return
+    const t = window.setTimeout(() => setStarted(true), 2500)
+    return () => window.clearTimeout(t)
+  }, [])
+
+  useEffect(() => {
+    if (!started) return
     const canvas = canvasRef.current
     if (!canvas) return
     const scene = new WorksScene(canvas, WORKS)
+    scene.setActive(activeRef.current)
     sceneRef.current = scene
     setGrid(false)
     return () => {
       scene.dispose()
       sceneRef.current = null
     }
-  }, [])
+  }, [started])
+
+  // show / hide without destroying anything
+  useEffect(() => {
+    sceneRef.current?.setActive(active)
+  }, [active, started])
 
   return (
-    <>
+    <div style={{ display: active ? 'block' : 'none' }}>
       <canvas ref={canvasRef} className={styles.stage} />
 
       <div className={styles.toolbar}>
@@ -51,6 +85,6 @@ export default function WorksView() {
           </svg>
         </button>
       </div>
-    </>
+    </div>
   )
 }
